@@ -20,6 +20,7 @@ import ru.fitapp.backend.user.entity.AppUser;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,14 +79,12 @@ public class TrainerSalaryReportService {
                 .map(training -> toTrainingRow(training, remainingAfterTraining.get(training.getId())))
                 .toList();
 
-        List<TrainerSalaryReportDutyRowResponse> dutyRows = dutySlots.stream()
-                .map(this::toDutyRow)
-                .toList();
+        List<TrainerSalaryReportDutyRowResponse> dutyRows = toDutyRows(dutySlots);
 
         TrainerSalaryReportSummaryResponse summary = new TrainerSalaryReportSummaryResponse()
                 .setPersonalTrainingCount(trainingRows.size())
                 .setExtraTrainingCount(0)
-                .setDutyHoursCount(dutyRows.size());
+                .setDutyHoursCount(dutySlots.size());
 
         return new TrainerSalaryReportResponse()
                 .setTrainerId(trainer.getId())
@@ -157,6 +156,22 @@ public class TrainerSalaryReportService {
                 .setStartTime(dutySlot.getStartTime())
                 .setEndTime(dutySlot.getEndTime())
                 .setTypeLabel("Дежурство");
+    }
+
+    /** Combine consecutive hourly slots into one report row while keeping the summary as total hours. */
+    private List<TrainerSalaryReportDutyRowResponse> toDutyRows(List<TrainerDutySlot> dutySlots) {
+        List<TrainerSalaryReportDutyRowResponse> rows = new ArrayList<>();
+        for (TrainerDutySlot dutySlot : dutySlots) {
+            TrainerSalaryReportDutyRowResponse previous = rows.isEmpty() ? null : rows.get(rows.size() - 1);
+            if (previous != null
+                    && previous.getDate().equals(dutySlot.getDutyDate())
+                    && previous.getEndTime().equals(dutySlot.getStartTime())) {
+                previous.setEndTime(dutySlot.getEndTime());
+            } else {
+                rows.add(toDutyRow(dutySlot));
+            }
+        }
+        return rows;
     }
 
     private String buildPersonName(AppUser user, String fallback) {
