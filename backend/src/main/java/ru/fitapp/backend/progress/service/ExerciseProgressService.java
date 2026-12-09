@@ -220,8 +220,8 @@ public class ExerciseProgressService {
             return new Stats(
                     max(bestWeight, other.bestWeight),
                     volume == null ? other.volume : other.volume == null ? volume : volume.add(other.volume),
-                    maxReps == null ? other.maxReps : other.maxReps == null ? maxReps : Math.max(maxReps, other.maxReps),
-                    duration == null ? other.duration : other.duration == null ? duration : Math.max(duration, other.duration),
+                    max(maxReps, other.maxReps),
+                    max(duration, other.duration),
                     summary + "; " + other.summary
             );
         }
@@ -331,6 +331,13 @@ public class ExerciseProgressService {
             return b;
         }
         return b == null || a.compareTo(b) >= 0 ? a : b;
+    }
+
+    private static Integer max(Integer a, Integer b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null ? a : Math.max(a, b);
     }
 
     /** 72.50 → «72,5». */
